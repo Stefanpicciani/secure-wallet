@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: securewallet-postgres
+    environment:
+      POSTGRES_DB: securewallet
+      POSTGRES_USER: securewallet
+      POSTGRES_PASSWORD: securewallet
+    ports:
+      - "5432:5432"
+    volumes:
+      - securewallet-pgdata:/var/lib/postgresql/data
+
+volumes:
+  securewallet-pgdata:

@@ -1,48 +1,32 @@
 using Microsoft.AspNetCore.Mvc;
-using SecureWallet.Api.Contracts;
-using SecureWallet.Api.Cycles;
-using SecureWallet.Api.Services;
+using SecureWallet.Api.Extensions;
+using SecureWallet.Application.Cycles;
+using SecureWallet.Application.Expenses;
 
 namespace SecureWallet.Api.Controllers;
 
 [ApiController]
 [Route("api/cycles")]
-public class CyclesController(ICycleCalculator cycles, ExpenseService expenses) : ControllerBase
+public class CyclesController(ICycleService cycles, IExpenseService expenses) : ControllerBase
 {
     /// <summary>Ciclo vigente, ex: a 11/dez devolve 2026-12 (28/nov a 27/dez).</summary>
     [HttpGet("current")]
-    public ActionResult<CycleResponse> GetCurrent()
-    {
-        var current = cycles.Current();
-        return Ok(CycleResponse.From(current, current));
-    }
+    public ActionResult<CycleDto> GetCurrent() => Ok(cycles.GetCurrent());
 
     /// <summary>Ciclo a que uma data pertence, ex: 2026-06-28 devolve 2026-07.</summary>
     [HttpGet("for-date/{date}")]
-    public ActionResult<CycleResponse> ForDate(DateOnly date)
-        => Ok(CycleResponse.From(cycles.ForDate(date), cycles.Current()));
+    public ActionResult<CycleDto> ForDate(DateOnly date) => Ok(cycles.GetForDate(date));
 
-    /// <summary>Datas de início e fim de um ciclo, ex: 2026-07.</summary>
-    [HttpGet("{key:regex(^\\d{{4}}-\\d{{2}}$)}")]
-    public ActionResult<CycleResponse> Get(string key)
-    {
-        if (!cycles.TryParseKey(key, out var cycle))
-        {
-            return ValidationProblem(detail: "Formato esperado yyyy-MM, ex: 2026-07.");
-        }
-
-        return Ok(CycleResponse.From(cycle, cycles.Current()));
-    }
+    /// <summary>Início e fim de um ciclo, ex: 2026-07.</summary>
+    [HttpGet("{key}")]
+    [ProducesResponseType<CycleDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public ActionResult Get(string key) => this.ToActionResult(cycles.GetByKey(key));
 
     /// <summary>Totais do ciclo, geral e por categoria.</summary>
-    [HttpGet("{key:regex(^\\d{{4}}-\\d{{2}}$)}/summary")]
-    public async Task<ActionResult<CycleSummaryResponse>> Summary(string key, CancellationToken ct)
-    {
-        if (!cycles.TryParseKey(key, out var cycle))
-        {
-            return ValidationProblem(detail: "Formato esperado yyyy-MM, ex: 2026-07.");
-        }
-
-        return Ok(await expenses.SummarizeAsync(cycle, ct));
-    }
+    [HttpGet("{key}/summary")]
+    [ProducesResponseType<CycleSummaryDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult> Summary(string key, CancellationToken ct)
+        => this.ToActionResult(await expenses.SummarizeAsync(key, ct));
 }
