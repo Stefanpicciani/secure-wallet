@@ -1,0 +1,37 @@
+@host = http://localhost:5080
+
+### Ciclo vigente
+GET {{host}}/api/cycles/current
+
+### A que ciclo pertence 28/jun/2026? (esperado 2026-07)
+GET {{host}}/api/cycles/for-date/2026-06-28
+
+### Categorias (busca ignora acentos)
+GET {{host}}/api/categories?search=saude
+
+### Criar categoria (devolve a existente se o nome já existir)
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{ "name": "Ginásio", "description": "Mensalidade e aulas", "origin": "Agent" }
+
+### Criar despesa vinda do WhatsApp
+POST {{host}}/api/expenses
+Content-Type: application/json
+
+{
+  "description": "Compras Continente",
+  "merchant": "Continente",
+  "amount": 42.37,
+  "spentAt": "2026-12-10",
+  "categoryId": "0b9f7f0e-6d1a-4d0e-9a51-000000000001",
+  "source": "WhatsAppImage",
+  "sourceMessageId": "wamid.TESTE123",
+  "attachmentUrl": "https://example.com/recibos/teste.jpg"
+}
+
+### Despesas do ciclo
+GET {{host}}/api/expenses?cycle=2026-12
+
+### Resumo por categoria
+GET {{host}}/api/cycles/2026-12/summary
