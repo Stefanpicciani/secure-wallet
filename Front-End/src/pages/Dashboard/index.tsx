@@ -3,6 +3,7 @@ import { Container, Content } from './styles';
 import ContentHeader from '../../components/ContentHeader';
 import SelectInput from '../../components/SelectInput';
 import listOfMonths from '../../utils/months';
+import { getBillingCycle, isInBillingCycle } from '../../utils/billingCycle';
 
 import expenses from '../../repositories/expenses';
 import gains from '../../repositories/gains';
@@ -16,8 +17,9 @@ import smileImg from "../../assets/smile.png";
 
 
 const Dashboard: React.FC = () => {
-    const [ monthSelected, setMonthSelected ] = useState<number>(new Date().getMonth() + 1);
-    const [ yearSelected, setYearSelected ] = useState<number>(new Date().getFullYear());
+    const currentCycle = getBillingCycle(new Date());
+    const [ monthSelected, setMonthSelected ] = useState<number>(currentCycle.month);
+    const [ yearSelected, setYearSelected ] = useState<number>(currentCycle.year);
  
 
     
@@ -26,10 +28,8 @@ const Dashboard: React.FC = () => {
 
 
         [...expenses, ...gains].forEach(item => {
-            console.log('item', item, 'item.date' , item.date)
 
-            const date = new Date(item.date);
-            const year = date.getFullYear();
+            const { year } = getBillingCycle(item.date);
 
             if(!uniqueYears.includes(year)){
                 uniqueYears.push(year)
@@ -61,11 +61,7 @@ const Dashboard: React.FC = () => {
         let total: number = 0;
 
         expenses.forEach(item => {
-            const date = new Date(item.date);
-            const year = date.getFullYear();
-            const month = date.getMonth() + 1;
-
-            if(month === monthSelected && year === yearSelected){
+            if(isInBillingCycle(item.date, monthSelected, yearSelected)){
                 try{
                     total += Number(item.amount);
                 } catch {
@@ -81,11 +77,7 @@ const Dashboard: React.FC = () => {
         let total: number = 0;
 
         gains.forEach(item => {
-            const date = new Date(item.date);
-            const year = date.getFullYear();
-            const month = date.getMonth() + 1;
-
-            if(month === monthSelected && year === yearSelected){
+            if(isInBillingCycle(item.date, monthSelected, yearSelected)){
                 try{
                     total += Number(item.amount);
                 } catch {

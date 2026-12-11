@@ -1,13 +1,10 @@
-
+import { parseLocalDate } from './billingCycle';
 
 const fortmatDate = (date: string): string => {
-    const dateFormatted = new Date(date);
+    const dateFormatted = parseLocalDate(date);
     const year = dateFormatted.getFullYear();
-    
-    const day = dateFormatted.getDay() > 9 ? dateFormatted.getDay() : `0${dateFormatted.getDay()}`;
-    const month = dateFormatted.getMonth() + 1 > 9 ? (dateFormatted.getMonth() + 1) : (`0${dateFormatted.getMonth() + 1 }`);
-
-
+    const day = String(dateFormatted.getDate()).padStart(2, '0');
+    const month = String(dateFormatted.getMonth() + 1).padStart(2, '0');
 
     return `${day}/${month}/${year}`;
 }

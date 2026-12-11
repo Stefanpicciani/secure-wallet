@@ -11,14 +11,16 @@ import Moviments from '../../models/Moviments';
 import fortmatCurrency from '../../utils/formatCurrency';
 import fortmatDate from '../../utils/formatDate';
 import listOfMonths from '../../utils/months';
+import { getBillingCycle, isInBillingCycle } from '../../utils/billingCycle';
 
 import { Container, Content, Filters } from "./style";
 
 const List: React.FC = () => {
     const { movimentType }= useParams();
     const [ moviments, setMoviments ] = useState<Moviments[]>([]);
-    const [ monthSelected, setMonthSelected ] = useState<number>(new Date().getMonth() + 1);
-    const [ yearSelected, setYearSelected ] = useState<number>(new Date().getFullYear());
+    const currentCycle = getBillingCycle(new Date());
+    const [ monthSelected, setMonthSelected ] = useState<number>(currentCycle.month);
+    const [ yearSelected, setYearSelected ] = useState<number>(currentCycle.year);
     const [ selectedFilterFrequency, setSelectedFilterFrequency ] = useState<string[]>(['recorrente', 'eventual']);
 
 
@@ -40,10 +42,8 @@ const List: React.FC = () => {
 
 
         typeBalance.listMoviments.forEach(item => {
-            console.log('item', item, 'item.date' , item.date)
 
-            const date = new Date(item.date);
-            const year = date.getFullYear();
+            const { year } = getBillingCycle(item.date);
 
             if(!uniqueYears.includes(year)){
                 uniqueYears.push(year)
@@ -111,11 +111,7 @@ const List: React.FC = () => {
     useEffect(() => {
 
         const filteredDate: Moviments[] = typeBalance.listMoviments.filter(item => {
-            const date = new Date(item.date);
-            const month  = date.getMonth() + 1;
-            const year = date.getFullYear();
-
-            return month === monthSelected && year === yearSelected && selectedFilterFrequency.includes(item.frequency);
+            return isInBillingCycle(item.date, monthSelected, yearSelected) && selectedFilterFrequency.includes(item.frequency);
         });
 
         const formattedDate = filteredDate.map(item => {
